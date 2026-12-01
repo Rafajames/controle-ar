@@ -319,11 +319,11 @@ class MainActivity : Activity() {
         pageContent.addView(wrapCard(progress))
         pageContent.addView(actionButton("Iniciar busca segura", GREEN, Color.WHITE) { requestNotificationPermissionThenStart() })
         pageContent.addView(actionButton("Funcionou! · salvar candidato provisório", BLUE, Color.WHITE) { confirmCurrentCandidate() })
-        pageContent.addView(actionButton("Repetir transmissão atual", WHITE, INK) { sendScanAction(ScanService.ACTION_REPEAT) })
+        pageContent.addView(actionButton("Repetir transmissão atual", Color.WHITE, INK) { sendScanAction(ScanService.ACTION_REPEAT) })
         val row = horizontal()
-        row.addView(actionButton("Anterior", WHITE, INK) { sendScanAction(ScanService.ACTION_PREVIOUS) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        row.addView(actionButton("Anterior", Color.WHITE, INK) { sendScanAction(ScanService.ACTION_PREVIOUS) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         row.addView(space(dp(8)))
-        row.addView(actionButton("Pular", WHITE, INK) { sendScanAction(ScanService.ACTION_SKIP) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        row.addView(actionButton("Pular", Color.WHITE, INK) { sendScanAction(ScanService.ACTION_SKIP) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         pageContent.addView(row)
         pageContent.addView(actionButton("Parar busca", Color.rgb(255, 235, 235), RED) { sendScanAction(ScanService.ACTION_STOP) })
         pageContent.addView(section("O que o diagnóstico confirma"))
@@ -340,7 +340,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(10), 0, 0)
         })
         pageContent.addView(wrapCard(note))
-        pageContent.addView(actionButton("Copiar relatório técnico", WHITE, BLUE) { copyDiagnosticReport() })
+        pageContent.addView(actionButton("Copiar relatório técnico", Color.WHITE, BLUE) { copyDiagnosticReport() })
     }
 
     private fun buildSettingsPage() {
@@ -361,7 +361,7 @@ class MainActivity : Activity() {
         updateStatus = bodyText()
         updateStatus.text = if (updateEnabled()) "Verificação diária ativada." else "Verificação automática desativada."
         settings.addView(updateStatus)
-        settings.addView(actionButton("Verificar atualização agora", WHITE, BLUE) { checkForUpdate(true) })
+        settings.addView(actionButton("Verificar atualização agora", Color.WHITE, BLUE) { checkForUpdate(true) })
         pageContent.addView(wrapCard(settings))
         pageContent.addView(section("Sobre o aplicativo"))
         val about = card()
