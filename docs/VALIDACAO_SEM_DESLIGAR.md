@@ -20,6 +20,7 @@ O retorno sem erro de ConsumerIrManager.transmit() significa apenas que o Androi
 - Não repetir automaticamente um candidato sem limite.
 - Registrar candidato, horário, frequência, tamanho do quadro, resultado do envio e confirmação manual.
 - A pergunta de confirmação deve ser: "O ar respondeu a este comando?".
+- A primeira passada inclui YAW1F e YBOFB. YX1FSF fica adiado porque sua identificação depende de uma configuração Econo específica; não será ativada automaticamente durante a busca conservadora.
 - Se houver dúvida entre candidato atual e anterior, reenviar apenas o estado Power ON anterior.
 - Não apresentar "compatível" antes de confirmação manual.
 - Se a unidade estiver desligada, não iniciar testes que possam ligá-la sem consentimento explícito; esta versão é desenhada para teste com a unidade já ligada.
