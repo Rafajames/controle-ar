@@ -1,68 +1,134 @@
 package br.com.controlear
 
+import android.Manifest
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.ConsumerIrManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import br.com.controlear.ir.GreeEncoder
-import br.com.controlear.ir.GreeProtocol
 import br.com.controlear.ir.IrTransmitter
+import br.com.controlear.scan.ScanService
 
 class MainActivity : Activity() {
     private lateinit var transmitter: IrTransmitter
     private lateinit var status: TextView
+    private lateinit var candidate: TextView
+    private lateinit var saved: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         transmitter = IrTransmitter(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 36, 28, 24)
+            setPadding(28, 30, 28, 24)
         }
-        status = TextView(this).apply { textSize = 17f }
-        root.addView(TextView(this).apply {
-            text = "Controle Ar"
-            textSize = 28f
-        })
+        root.addView(TextView(this).apply { text = "Controle Ar"; textSize = 28f })
+        status = TextView(this).apply { textSize = 16f }
+        candidate = TextView(this).apply { textSize = 18f }
+        saved = TextView(this).apply { textSize = 14f }
         root.addView(status)
+        root.addView(candidate)
+        root.addView(saved)
         root.addView(Button(this).apply {
             text = "Verificar emissor IR"
             setOnClickListener { refreshStatus() }
         })
         root.addView(Button(this).apply {
-            text = "Enviar quadro Gree de teste (Power ON)"
-            setOnClickListener { sendSafeTest() }
+            text = "Iniciar busca segura (somente LIGAR)"
+            setOnClickListener { requestNotificationPermissionThenStart() }
+        })
+        root.addView(Button(this).apply {
+            text = "Funcionou! Salvar perfil atual"
+            setOnClickListener { confirmCurrentCandidate() }
+        })
+        root.addView(Button(this).apply {
+            text = "Pular candidato"
+            setOnClickListener { sendScanAction(ScanService.ACTION_SKIP) }
+        })
+        root.addView(Button(this).apply {
+            text = "Voltar ao candidato anterior"
+            setOnClickListener { sendScanAction(ScanService.ACTION_PREVIOUS) }
+        })
+        root.addView(Button(this).apply {
+            text = "Parar busca"
+            setOnClickListener { sendScanAction(ScanService.ACTION_STOP) }
         })
         root.addView(TextView(this).apply {
-            text = "A busca nunca envia Power OFF. Faça o primeiro teste com o ar ligado. O envio confirmado pelo Android não garante que o aparelho recebeu o sinal."
+            text = "A busca envia apenas estados Power ON, com 25 °C, modo Frio e ventilação Auto. Não envia comando de desligamento. Faça o teste com o ar já ligado. O Android aceitar a transmissão não prova que o ar recebeu o sinal."
             textSize = 14f
         })
         setContentView(root)
         refreshStatus()
     }
 
-    private fun refreshStatus() {
-        val manager = getSystemService(CONSUMER_IR_SERVICE) as? ConsumerIrManager
-        status.text = when {
-            manager == null -> "Este Android não disponibiliza ConsumerIrManager."
-            !manager.hasIrEmitter() -> "Emissor IR não detectado. A busca está indisponível neste aparelho."
-            else -> "Emissor IR detectado. Frequência Gree: ${if (transmitter.carrierSupported(GreeProtocol.CARRIER_HZ)) "38 kHz suportados" else "38 kHz fora da faixa reportada"}."
+    override fun onResume() {
+        super.onResume()
+        refreshStatus()
+    }
+
+    private fun requestNotificationPermissionThenStart() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
+        } else {
+            startScan()
         }
     }
 
-    private fun sendSafeTest() {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 100 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startScan()
+        else status.text = "Permissão de notificação necessária para acompanhar a busca em primeiro plano."
+    }
+
+    private fun startScan() {
         if (!transmitter.isAvailable()) {
-            status.text = "Emissor IR indisponível."
+            status.text = "Emissor IR não detectado. A busca foi bloqueada."
             return
         }
-        try {
-            val frame = GreeEncoder.encode(GreeEncoder.State(power = true, temperature = 25, mode = GreeEncoder.Mode.COOL))
-            transmitter.transmit(GreeProtocol.CARRIER_HZ, frame.pulsesMicros)
-            status.text = "Quadro Power ON enviado pelo Android. Observe o ar sem desligá-lo; se não houver resposta, isso não confirma compatibilidade."
-        } catch (e: Exception) {
-            status.text = "Falha ao transmitir: ${e.message}"
+        sendScanAction(ScanService.ACTION_START)
+        refreshStatus()
+    }
+
+    private fun sendScanAction(action: String) {
+        val intent = Intent(this, ScanService::class.java).setAction(action)
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+    }
+
+    private fun confirmCurrentCandidate() {
+        val prefs = getSharedPreferences(ScanService.PREFS, Context.MODE_PRIVATE)
+        val id = prefs.getString(ScanService.KEY_CANDIDATE, null)
+        val model = when (id) {
+            "gree-yaw1f" -> "YAW1F"
+            "gree-ybofb" -> "YBOFB"
+            "gree-yx1fsf" -> "YX1FSF"
+            else -> null
         }
+        if (model == null) {
+            status.text = "Nenhum candidato atual para salvar. Inicie a busca primeiro."
+            return
+        }
+        prefs.edit().putString(ScanService.KEY_MODEL, model).putBoolean(ScanService.KEY_RUNNING, false)
+            .putString(ScanService.KEY_RESULT, "Perfil salvo pelo usuário: Gree $model.").apply()
+        sendScanAction(ScanService.ACTION_STOP)
+        status.text = "Perfil provisoriamente salvo: Gree $model. Confirme a resposta real do ar e valide novamente antes de confiar no perfil."
+        refreshStatus()
+    }
+
+    private fun refreshStatus() {
+        val manager = getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
+        status.text = when {
+            manager == null -> "ConsumerIrManager indisponível neste Android."
+            !manager.hasIrEmitter() -> "Emissor IR não detectado. Busca bloqueada."
+            else -> "Emissor IR detectado. 38 kHz: ${if (transmitter.carrierSupported(38_000)) "faixa suportada" else "fora da faixa reportada"}."
+        }
+        val prefs = getSharedPreferences(ScanService.PREFS, Context.MODE_PRIVATE)
+        val current = prefs.getString(ScanService.KEY_CANDIDATE, "—")
+        candidate.text = "Candidato atual: $current\n${prefs.getString(ScanService.KEY_RESULT, "Aguardando início.")}"
+        saved.text = "Perfil salvo: ${prefs.getString(ScanService.KEY_MODEL, "nenhum")}"
     }
 }
