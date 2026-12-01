@@ -118,6 +118,11 @@ class MainActivity : Activity() {
     private fun confirmCurrentCandidate() {
         val prefs = getSharedPreferences(ScanService.PREFS, Context.MODE_PRIVATE)
         val id = prefs.getString(ScanService.KEY_CANDIDATE, null)
+        val sendResult = prefs.getString(ScanService.KEY_RESULT, "") ?: ""
+        if (!sendResult.startsWith("Transmitido:")) {
+            status.text = "Este candidato não teve transmissão aceita pelo Android; não será salvo."
+            return
+        }
         val model = when (id) {
             "gree-yaw1f" -> "YAW1F"
             "gree-ybofb" -> "YBOFB"
@@ -149,7 +154,7 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences(ScanService.PREFS, Context.MODE_PRIVATE)
         val current = prefs.getString(ScanService.KEY_CANDIDATE, "—")
         val running = prefs.getBoolean(ScanService.KEY_RUNNING, false)
-        candidate.text = "Candidato atual: $current\\n${prefs.getString(ScanService.KEY_RESULT, "Aguardando início.")}\\nBusca ativa: ${if (running) "sim" else "não"}"
-        saved.text = "Perfil salvo: ${prefs.getString(ScanService.KEY_MODEL, "nenhum")}"
+        candidate.text = "Candidato atual: $current\n${prefs.getString(ScanService.KEY_RESULT, "Aguardando início.")}\nBusca ativa: ${if (running) "sim" else "não"}"
+        saved.text = "Variante confirmada provisoriamente: ${prefs.getString(ScanService.KEY_MODEL, "nenhuma")}"
     }
 }
