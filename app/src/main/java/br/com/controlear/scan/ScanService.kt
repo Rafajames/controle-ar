@@ -131,7 +131,7 @@ class ScanService : Service() {
         val prefs = prefs()
         val count = prefs.getInt(KEY_TX_COUNT, 0) + 1
         val candidateNumber = index + 1
-        val code = "GREE-%03d".format(Locale.US, candidateNumber)
+        val code = candidate.id.uppercase(Locale.US)
         val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         val result = try {
             transmitter.transmit(GreeProtocol.CARRIER_HZ, frame.pulsesMicros)
