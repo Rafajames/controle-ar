@@ -45,6 +45,7 @@ class ScanService : Service() {
                 running = false
                 prefs().edit().putBoolean(KEY_RUNNING, false).putString(KEY_RESULT, "Busca concluída. Nenhum candidato confirmado.").apply()
                 updateNotification("Busca concluída")
+                stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return
             }
