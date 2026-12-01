@@ -13,6 +13,5 @@ object ScanCandidates {
     val firstPass = listOf(
         ScanCandidate("gree-yaw1f", "GREE", GreeEncoder.Model.YAW1F, "Gree compatível YAW1F"),
         ScanCandidate("gree-ybofb", "GREE", GreeEncoder.Model.YBOFB, "Gree compatível YBOFB"),
-        ScanCandidate("gree-yx1fsf", "GREE", GreeEncoder.Model.YX1FSF, "Gree compatível YX1FSF")
     )
 }
