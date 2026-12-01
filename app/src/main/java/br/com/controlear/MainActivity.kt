@@ -48,7 +48,7 @@ class MainActivity : Activity() {
         buildInterface()
         refreshStatus()
         loadUpdatePreference()
-        if (updateEnabled()) checkForUpdate(false)
+        if (updateEnabled() && shouldCheckAutomatically()) checkForUpdate(false)
     }
 
     private fun buildInterface() {
@@ -267,6 +267,11 @@ class MainActivity : Activity() {
     }
 
     private fun updateEnabled() = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO_UPDATE, true)
+
+    private fun shouldCheckAutomatically(): Boolean {
+        val last = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        return last == 0L || System.currentTimeMillis() - last >= 24L * 60L * 60L * 1000L
+    }
 
     private fun checkForUpdate(showNoUpdate: Boolean) {
         updateStatus.text = "Verificando versão mais recente no GitHub…"
