@@ -112,7 +112,8 @@ class MainActivity : Activity() {
 
     private fun sendScanAction(action: String) {
         val intent = Intent(this, ScanService::class.java).setAction(action)
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+        if (action == ScanService.ACTION_START && Build.VERSION.SDK_INT >= 26) startForegroundService(intent)
+        else startService(intent)
     }
 
     private fun confirmCurrentCandidate() {
@@ -133,9 +134,9 @@ class MainActivity : Activity() {
             status.text = "Nenhum candidato atual para salvar. Inicie a busca primeiro."
             return
         }
-        prefs.edit().putString(ScanService.KEY_MODEL, model).putBoolean(ScanService.KEY_RUNNING, false)
-            .putString(ScanService.KEY_RESULT, "Perfil salvo pelo usuário: Gree $model.").apply()
         sendScanAction(ScanService.ACTION_STOP)
+        prefs.edit().putString(ScanService.KEY_MODEL, model).putBoolean(ScanService.KEY_RUNNING, false)
+            .putString(ScanService.KEY_RESULT, "Variante salva provisoriamente pelo usuário: Gree $model.").apply()
         status.text = "Perfil provisoriamente salvo: Gree $model. Confirme a resposta real do ar e valide novamente antes de confiar no perfil."
         refreshStatus()
     }
