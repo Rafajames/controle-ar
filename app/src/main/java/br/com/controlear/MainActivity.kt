@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.hardware.ConsumerIrManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -19,6 +21,13 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var candidate: TextView
     private lateinit var saved: TextView
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val refreshLoop = object : Runnable {
+        override fun run() {
+            refreshScanLabels()
+            uiHandler.postDelayed(this, 700L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +78,13 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshStatus()
+        uiHandler.removeCallbacks(refreshLoop)
+        uiHandler.post(refreshLoop)
+    }
+
+    override fun onPause() {
+        uiHandler.removeCallbacks(refreshLoop)
+        super.onPause()
     }
 
     private fun requestNotificationPermissionThenStart() {
@@ -126,9 +142,14 @@ class MainActivity : Activity() {
             !manager.hasIrEmitter() -> "Emissor IR não detectado. Busca bloqueada."
             else -> "Emissor IR detectado. 38 kHz: ${if (transmitter.carrierSupported(38_000)) "faixa suportada" else "fora da faixa reportada"}."
         }
+        refreshScanLabels()
+    }
+
+    private fun refreshScanLabels() {
         val prefs = getSharedPreferences(ScanService.PREFS, Context.MODE_PRIVATE)
         val current = prefs.getString(ScanService.KEY_CANDIDATE, "—")
-        candidate.text = "Candidato atual: $current\n${prefs.getString(ScanService.KEY_RESULT, "Aguardando início.")}"
+        val running = prefs.getBoolean(ScanService.KEY_RUNNING, false)
+        candidate.text = "Candidato atual: $current\\n${prefs.getString(ScanService.KEY_RESULT, "Aguardando início.")}\\nBusca ativa: ${if (running) "sim" else "não"}"
         saved.text = "Perfil salvo: ${prefs.getString(ScanService.KEY_MODEL, "nenhum")}"
     }
 }
